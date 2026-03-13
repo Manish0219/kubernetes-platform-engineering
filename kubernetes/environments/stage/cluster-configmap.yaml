@@ -1,0 +1,10 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: cluster-platform-config
+  namespace: argocd
+data:
+  environment: stage
+  clusterName: kpe-stage-eks
+  region: us-west-2
+  baseDomain: stage.platform.example.com

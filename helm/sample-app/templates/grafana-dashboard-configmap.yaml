@@ -1,0 +1,12 @@
+{{- if .Values.monitoring.grafanaDashboard.enabled }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "sample-app.fullname" . }}-dashboard
+  labels:
+    {{- include "sample-app.labels" . | nindent 4 }}
+    grafana_dashboard: "1"
+data:
+  sample-app-overview.json: |
+{{ .Files.Get "dashboards/overview.json" | indent 4 }}
+{{- end }}

@@ -1,0 +1,72 @@
+name: Deployment Validation
+
+on:
+  pull_request:
+    paths:
+      - "kubernetes/**"
+      - "argocd/**"
+      - "helm/**"
+      - ".github/workflows/deployment-validation.yml"
+  push:
+    branches:
+      - main
+    paths:
+      - "kubernetes/**"
+      - "argocd/**"
+      - "helm/**"
+      - ".github/workflows/deployment-validation.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate-manifests:
+    name: Validate Kubernetes And Argo CD Manifests
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup kubectl
+        uses: azure/setup-kubectl@v4
+        with:
+          version: v1.31.0
+
+      - name: Setup Helm
+        uses: azure/setup-helm@v4
+        with:
+          version: v3.16.3
+
+      - name: Install kubeconform
+        run: |
+          curl -sSL -o /tmp/kubeconform.tar.gz https://github.com/yannh/kubeconform/releases/download/v0.6.7/kubeconform-linux-amd64.tar.gz
+          tar -xzf /tmp/kubeconform.tar.gz -C /tmp
+          sudo mv /tmp/kubeconform /usr/local/bin/kubeconform
+
+      - name: Build kustomize overlays
+        run: |
+          kubectl kustomize kubernetes/environments/dev > /tmp/dev.yaml
+          kubectl kustomize kubernetes/environments/stage > /tmp/stage.yaml
+          kubectl kustomize kubernetes/environments/prod > /tmp/prod.yaml
+
+      - name: Render helm chart for validation
+        run: |
+          helm template sample-app helm/sample-app \
+            --namespace apps \
+            --set config.environment=ci \
+            --set image.repository=example.local/sample-app \
+            --set image.tag=test \
+            > /tmp/sample-app.yaml
+
+      - name: Validate raw Kubernetes manifests
+        run: |
+          kubeconform -strict -summary -ignore-missing-schemas /tmp/dev.yaml
+          kubeconform -strict -summary -ignore-missing-schemas /tmp/stage.yaml
+          kubeconform -strict -summary -ignore-missing-schemas /tmp/prod.yaml
+          kubeconform -strict -summary -ignore-missing-schemas /tmp/sample-app.yaml
+
+      - name: Validate Argo CD applications
+        run: |
+          find argocd -name '*.yaml' -print0 | xargs -0 kubeconform -strict -summary -ignore-missing-schemas

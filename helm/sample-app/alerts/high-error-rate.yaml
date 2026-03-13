@@ -1,0 +1,12 @@
+groups:
+  - name: sample-app.rules
+    rules:
+      - alert: SampleAppUnavailable
+        expr: sum(up{namespace="apps",service=~".*sample-app.*"}) < 1
+        for: 5m
+        labels:
+          severity: warning
+          service: sample-app
+        annotations:
+          summary: Sample app is unavailable
+          description: Prometheus has not observed a healthy sample app endpoint for 5 minutes.

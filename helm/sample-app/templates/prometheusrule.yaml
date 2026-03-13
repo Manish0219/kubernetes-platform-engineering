@@ -1,0 +1,13 @@
+{{- if .Values.monitoring.prometheusRule.enabled }}
+{{- $rules := (.Files.Get "alerts/high-error-rate.yaml" | fromYaml) -}}
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: {{ include "sample-app.fullname" . }}
+  labels:
+    {{- include "sample-app.labels" . | nindent 4 }}
+    release: kube-prometheus-stack
+spec:
+  groups:
+    {{- toYaml $rules.groups | nindent 4 }}
+{{- end }}

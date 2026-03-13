@@ -1,0 +1,10 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: external-dns-platform-config
+  namespace: networking
+data:
+  provider: aws
+  policy: sync
+  registry: txt
+  ownerId: replace-me

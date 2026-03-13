@@ -1,0 +1,10 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: cluster-platform-config
+  namespace: argocd
+data:
+  environment: dev
+  clusterName: kpe-dev-eks
+  region: us-west-2
+  baseDomain: dev.platform.example.com
